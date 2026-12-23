@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASCII Art Студия</title>
+  <style>
+    :root {
+      --bg-canvas: #090a0f;
+      --bg-sidebar: rgba(17, 19, 26, 0.94);
+      --bg-card: rgba(255, 255, 255, 0.03);
+      --bg-input: rgba(0, 0, 0, 0.35);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.18);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-2: #8b5cf6;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sidebar {
+      width: 376px;
+      flex-shrink: 0;
+      background: var(--bg-sidebar);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid var(--border);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      overflow-y: auto;
+      z-index: 5;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .top-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .brand-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-weight: 800;
+      font-size: 11px;
+      color: #fff;
+      box-shadow: 0 2px 10px var(--accent-glow);
+    }
+
+    h1 {
+      font-size: 13.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .dropzone {
+      flex: 1;
+      border: 1.5px dashed rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 6px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      background: rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      color: #fff;
+      background: rgba(99, 102, 241, 0.12);
+    }
+
+    .transform-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .tool-btn {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 7px;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tool-btn:hover {
+      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .tool-btn.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .video-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(99, 102, 241, 0.12);
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #c7d2fe;
+    }
+    .video-bar.visible { display: flex; }
+
+    .mini-btn {
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 3px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .mini-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .control {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #d1d5db;
+      gap: 6px;
+    }
+
+    .inline-presets {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      flex: 1;
+    }
+
+    .range-inline-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .range-inline-row input[type="range"] { flex: 1; }
+
+    .preset-chip {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 5px;
+      padding: 2.5px 2px;
+      font-size: 10px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+    .preset-chip:hover {
+      color: #fff;
+      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.06);
+    }
+    .preset-chip.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+      padding: 3px 8px;
+    }
+
+    .num-unit {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      width: 54px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: #fff;
+      border-radius: 6px;
+      padding: 2.5px 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Общие стили папок с вкладками */
+    .tab-folder {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .folder-tabs {
+      display: grid;
+      gap: 4px;
+      align-items: end;
+      padding: 0 2px;
+    }
+    .folder-tabs.cols-3 { grid-template-columns: repeat(3, 1fr); }
+    .folder-tabs.cols-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .folder-tab {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      color: var(--muted);
+      border-radius: 8px 8px 0 0;
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .folder-tab:hover {
+      color: #e5e7eb;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .folder-tab.active {
+      background: #1a1d27;
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      padding-top: 7px;
+      padding-bottom: 6px;
+      margin-bottom: -1px;
+      z-index: 2;
+      box-shadow: 0 -2px 10px rgba(99, 102, 241, 0.15);
+    }
+
+    .folder-tab .tab-val {
+      color: #a5b4fc;
+      font-weight: 700;
+    }
+
+    .folder-body {
+      background: #1a1d27;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 0 0 12px 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .folder-pane {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .folder-pane.active { display: flex; }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      outline: none;
+      margin: 4px 0;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+    }
+    select:focus, input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    input[type="text"] {
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+    }
+
+    .theme-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 7px;
+    }
+
+    .theme-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+
+    .theme-chip {
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 5px;
+      padding: 2.5px 6px;
+      font-size: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .color-pickers { display: flex; align-items: center; gap: 5px; }
+    .color-pickers input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 21px;
+      height: 21px;
+      padding: 0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 5px;
+      background: transparent;
+      cursor: pointer;
+      overflow: hidden;
+    }
+    .color-pickers input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+    .color-pickers input[type="color"]::-webkit-color-swatch { border: none; border-radius: 4px; }
+
+    .toggles {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 8px;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #d1d5db;
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 99px;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+      margin: 0;
+    }
+    .checkbox-row input[type="checkbox"]::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.2s ease;
+    }
+    .checkbox-row input[type="checkbox"]:checked { background: var(--accent); }
+    .checkbox-row input[type="checkbox"]:checked::after { transform: translateX(10px); }
+
+    .stats-bar {
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .stats-bar.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.06); }
+    .stats-bar.danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .actions .full { grid-column: 1 / -1; }
+
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 6.5px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 2px 10px var(--accent-glow);
+      transition: all 0.15s ease;
+    }
+    button.primary:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button.secondary:hover {
+      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    button.secondary.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
+
+    .preview-area {
+      flex: 1;
+      overflow: auto;
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #090a0f;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+      background-size: 20px 20px;
+      position: relative;
+    }
+
+    .placeholder-msg {
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+      padding: 28px 36px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border);
+      line-height: 1.6;
+    }
+    .placeholder-msg strong {
+      display: block;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    .compare-stage {
+      position: relative;
+      display: none;
+      line-height: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .compare-stage.has-media { display: inline-block; }
+
+    #outputCanvas { display: block; }
+
+    #origOverlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      user-select: none;
+      clip-path: inset(0 50% 0 0);
+      display: none;
+    }
+    .compare-stage.comparing #origOverlay { display: block; }
+
+    #compareDivider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+      transform: translateX(-50%);
+      cursor: ew-resize;
+      display: none;
+      z-index: 10;
+      touch-action: none;
+    }
+    #compareDivider::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -16px;
+      width: 34px;
+    }
+
+    #compareHandle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7);
+      user-select: none;
+    }
+    .compare-stage.comparing #compareDivider { display: block; }
+
+    .crop-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 6, 10, 0.88);
+      backdrop-filter: blur(10px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 100;
+      padding: 20px;
+    }
+    .crop-modal.open { display: flex; }
+    .crop-box-wrap {
+      position: relative;
+      display: inline-block;
+      max-width: 90vw;
+      max-height: 75vh;
+      user-select: none;
+      touch-action: none;
+      cursor: crosshair;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid var(--border-hover);
+    }
+    .crop-box-wrap img {
+      display: block;
+      max-width: 90vw;
+      max-height: 75vh;
+      pointer-events: none;
+    }
+    .crop-rect {
+      position: absolute;
+      border: 2px solid var(--accent);
+      background: rgba(99, 102, 241, 0.2);
+      box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.6);
+      pointer-events: none;
+      display: none;
+    }
+    .crop-actions { display: flex; gap: 10px; }
+
+    @media (max-width: 760px) {
+      body { flex-direction: column; height: auto; overflow: auto; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); }
+      .preview-area { min-height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="card">
+      <div class="top-header-row">
+        <div class="brand-title">
+          <div class="brand-badge">#@</div>
+          <h1>ASCII Art Студия</h1>
+        </div>
+        <label class="dropzone" id="dropzone" title="Фото, GIF или видео (можно нажать Ctrl+V)">
+          + Загрузить
+          <input type="file" id="fileInput" accept="image/*,video/*" hidden />
+        </label>
+      </div>
+
+      <div class="transform-bar">
+        <button type="button" class="tool-btn" id="rotLeftBtn" title="Повернуть влево на 90°">↺ -90°</button>
+        <button type="button" class="tool-btn" id="rotRightBtn" title="Повернуть вправо на 90°">↻ +90°</button>
+        <button type="button" class="tool-btn" id="flipHBtn" title="Отразить по горизонтали">⇄ Зеркало</button>
+        <button type="button" class="tool-btn" id="cropOpenBtn" title="Обрезать область картинки">✂ Обрезать</button>
+      </div>
+
+      <div class="video-bar" id="videoBar">
+        <span id="animLabel">Анимация</span>
+        <button type="button" class="mini-btn active" id="videoPlayBtn">⏸ Пауза</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="control">
+        <div class="control-header">
+          <label for="widthNum">Ширина</label>
+          <div class="inline-presets">
+            <button type="button" class="preset-chip" data-width="20">20</button>
+            <button type="button" class="preset-chip" data-width="30">30</button>
+            <button type="button" class="preset-chip" data-width="40">40</button>
+            <button type="button" class="preset-chip" data-width="50">50</button>
+            <button type="button" class="preset-chip" data-width="60">60</button>
+            <button type="button" class="preset-chip" data-width="100">100</button>
+            <button type="button" class="preset-chip" data-width="200">200</button>
+            <button type="button" class="preset-chip" data-width="300">300</button>
+          </div>
+        </div>
+        <div class="range-inline-row">
+          <input type="range" id="widthRange" min="15" max="300" value="100" />
+          <input type="number" id="widthNum" min="15" max="300" value="100" />
+        </div>
+      </div>
+
+      <div class="control">
+        <div class="control-header">
+          <label for="fontSizeNum">Масштаб предпросмотра</label>
+          <button type="button" class="preset-chip active" id="autoFitBtn" title="Автоматически вписать арт в размер экрана">Авто</button>
+        </div>
+        <div class="range-inline-row" id="manualScaleRow" style="display:none;">
+          <input type="range" id="fontSizeRange" min="1" max="30" step="0.5" value="8" />
+          <div class="num-unit">
+            <input type="number" id="fontSizeNum" min="1" max="30" step="0.1" value="8" />
+            <span>px</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Верхняя папка: 3 вкладки цветокоррекции -->
+    <div class="tab-folder">
+      <div class="folder-tabs cols-3">
+        <button type="button" class="folder-tab active" data-group="color" data-tab="contrast" id="tabContrast">
+          Контраст <span class="tab-val" id="valContrast">0</span>
+        </button>
+        <button type="button" class="folder-tab" data-group="color" data-tab="brightness" id="tabBrightness">
+          Яркость <span class="tab-val" id="valBrightness">0</span>
+        </button>
+        <button type="button" class="folder-tab" data-group="color" data-tab="saturation" id="tabSaturation">
+          Насыщ. <span class="tab-val" id="valSaturation">100%</span>
+        </button>
+      </div>
+      <div class="folder-body">
+        <div class="folder-pane active" data-group="color" data-pane="contrast">
+          <div class="range-inline-row">
+            <input type="range" id="contrastRange" min="-100" max="100" value="0" />
+            <input type="number" id="contrastNum" min="-100" max="100" value="0" />
+          </div>
+        </div>
+
+        <div class="folder-pane" data-group="color" data-pane="brightness">
+          <div class="range-inline-row">
+            <input type="range" id="brightnessRange" min="-100" max="100" value="0" />
+            <input type="number" id="brightnessNum" min="-100" max="100" value="0" />
+          </div>
+        </div>
+
+        <div class="folder-pane" data-group="color" data-pane="saturation">
+          <div class="range-inline-row">
+            <input type="range" id="saturationRange" min="0" max="200" value="100" />
+            <div class="num-unit">
+              <input type="number" id="saturationNum" min="0" max="200" value="100" />
+              <span>%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="control">
+        <label class="control-header" for="rampSelect">Пресет символов</label>
+        <select id="rampSelect">
+          <option value="@%#*+=-:. ">Классический (@%#*+=-:. )</option>
+          <option value="$@B%8&WM#*oahkbdpqwmZO0QLCJUYXzcvunxrjft/\|()1{}[]?-_+~<>i!lI;:,&quot;^`'. ">Детальный (70 знаков)</option>
+          <option value="█▓▒░ ">Псевдографика (█▓▒░ )</option>
+          <option value="⣿⣷⣶⣦⣤⣄⣀⡀ ">Брайль (⣿⣷⣶⣦⣤⣄⣀⡀ )</option>
+          <option value="■▪●•· ">Геометрия / Точки (■▪●•· )</option>
+          <option value="#X/\|()1?-_+~<>i!lI;:,. ">Штриховка без округлых букв</option>
+          <option value="W#9876543210?!abc;:+=-,._ ">Цифры и буквы</option>
+          <option value="01 ">Бинарный / Матрица (01 )</option>
+          <option value="#+-. ">Минимализм (#+-. )</option>
+        </select>
+      </div>
+
+      <div class="control">
+        <label class="control-header" for="customRamp">Свои символы (плотный → пустой)</label>
+        <input type="text" id="customRamp" value="@%#*+=-:. " spellcheck="false" />
+      </div>
+
+      <div class="theme-row" title="Стилизация терминала: фон и цвет текста">
+        <div class="theme-chips">
+          <button type="button" class="theme-chip" data-bg="#090a0f" data-fg="#f3f4f6" style="background:#090a0f;color:#f3f4f6;">Тёмн</button>
+          <button type="button" class="theme-chip" data-bg="#ffffff" data-fg="#111111" style="background:#ffffff;color:#111111;">Светл</button>
+          <button type="button" class="theme-chip" data-bg="#020b04" data-fg="#00ff41" style="background:#020b04;color:#00ff41;">Матрица</button>
+          <button type="button" class="theme-chip" data-bg="#120a00" data-fg="#ffb000" style="background:#120a00;color:#ffb000;">Янтарь</button>
+        </div>
+        <div class="color-pickers">
+          <input type="color" id="bgColorPicker" value="#090a0f" title="Цвет фона" />
+          <input type="color" id="fgColorPicker" value="#f3f4f6" title="Цвет символов" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Нижняя папка как на эскизе: 2 вкладки (Эффекты и Режимы) -->
+    <div class="tab-folder">
+      <div class="folder-tabs cols-2">
+        <button type="button" class="folder-tab active" data-group="tools" data-tab="effects" id="tabEffects">
+          Эффекты <span class="tab-val" id="valEffects">0</span>
+        </button>
+        <button type="button" class="folder-tab" data-group="tools" data-tab="modes" id="tabModes">
+          Режимы <span class="tab-val" id="valModes">0</span>
+        </button>
+      </div>
+      <div class="folder-body">
+        <div class="folder-pane active" data-group="tools" data-pane="effects">
+          <div class="toggles">
+            <label class="checkbox-row" title="Алгоритм Флойда–Стейнберга для плавных полутонов">
+              <input type="checkbox" class="effect-check" id="ditherCheck" />
+              Дизеринг
+            </label>
+            <label class="checkbox-row" title="Упорядоченная шахматная сетка в духе Game Boy">
+              <input type="checkbox" class="effect-check" id="bayerCheck" />
+              Байер-сетка
+            </label>
+            <label class="checkbox-row" title="Усиливает резкость мелких деталей">
+              <input type="checkbox" class="effect-check" id="sharpenCheck" />
+              Резкость
+            </label>
+            <label class="checkbox-row" title="Сжимает цвета в сочные 8-битные плашки">
+              <input type="checkbox" class="effect-check" id="posterizeCheck" />
+              8-bit Постер
+            </label>
+            <label class="checkbox-row" title="Жёсткий 1-битный стиль: только свет и тень">
+              <input type="checkbox" class="effect-check" id="thresholdCheck" />
+              1-bit Комикс
+            </label>
+            <label class="checkbox-row" title="Киберпанк-сдвиг красного и синего каналов">
+              <input type="checkbox" class="effect-check" id="glitchCheck" />
+              RGB Глитч
+            </label>
+            <label class="checkbox-row" title="Плавное затемнение краёв и углов кадра">
+              <input type="checkbox" class="effect-check" id="vignetteCheck" />
+              Виньетка
+            </label>
+            <label class="checkbox-row" title="Полосы старого кинескопного монитора">
+              <input type="checkbox" class="effect-check" id="crtCheck" />
+              CRT-линии
+            </label>
+            <label class="checkbox-row" title="Выделение контуров оператором Собеля">
+              <input type="checkbox" class="effect-check" id="edgeCheck" />
+              Контуры
+            </label>
+            <label class="checkbox-row" title="Инверсия яркости (негатив)">
+              <input type="checkbox" class="effect-check" id="invertCheck" />
+              Инверсия
+            </label>
+          </div>
+        </div>
+
+        <div class="folder-pane" data-group="tools" data-pane="modes">
+          <div class="toggles">
+            <label class="checkbox-row" title="Суперсэмплинг 4×: анализирует блок 4×4 пикселя на ячейку и вытягивает мелкие черты без увеличения ширины">
+              <input type="checkbox" class="mode-check" id="ssaaCheck" />
+              Детализация 4×
+            </label>
+            <label class="checkbox-row" title="Двойное разрешение по вертикали через символ ▀">
+              <input type="checkbox" class="mode-check" id="halfBlockCheck" />
+              HD Полублоки ▀
+            </label>
+            <label class="checkbox-row" title="Сверхчёткая сетка точек Брайля 2×4 на каждый символ">
+              <input type="checkbox" class="mode-check" id="brailleCheck" />
+              Брайль 2×4 ⣿
+            </label>
+            <label class="checkbox-row" title="Передача оригинальных цветов на каждый символ">
+              <input type="checkbox" class="mode-check" id="colorCheck" />
+              Цветной режим
+            </label>
+            <label class="checkbox-row" title="Автоматическая двойная рамка терминала вокруг текстового арта">
+              <input type="checkbox" class="mode-check" id="frameCheck" />
+              Рамка ╔═╗
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats-bar" id="statsBar">
+      <span id="dimStat">0 × 0</span>
+      <span id="charStat">0 симв.</span>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="secondary" id="compareBtn" title="Шторка сравнения До / После">⇄ Сравнить</button>
+      <button type="button" class="secondary" id="resetBtn" title="Вернуть настройки по умолчанию">↺ Сброс</button>
+      <button type="button" class="primary" id="copyTextBtn">Копировать текст</button>
+      <button type="button" class="primary" id="copyPngBtn">Копировать PNG</button>
+      <button type="button" class="secondary" id="downloadTxtBtn">Скачать .txt</button>
+      <button type="button" class="secondary" id="downloadPngBtn">Скачать .png</button>
+      <button type="button" class="primary full" id="downloadGifBtn" style="display:none;">Скачать .gif (анимация)</button>
+    </div>
+  </aside>
+
+  <main class="preview-area" id="previewArea">
+    <div class="placeholder-msg" id="placeholderMsg">
+      <strong>Холст пуст</strong>
+      Перетащите сюда фото, GIF или видео, нажмите «+ Загрузить» сверху или вставьте из буфера (Ctrl+V)
+    </div>
+    <div class="compare-stage" id="compareStage">
+      <canvas id="outputCanvas"></canvas>
+      <canvas id="origOverlay"></canvas>
+      <div id="compareDivider" title="Потяните влево или вправо для сравнения">
+        <div id="compareHandle">⇄</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="crop-modal" id="cropModal">
+    <div style="font-size:13px;color:#f3f4f6;font-weight:500;">Выделите нужную область мышкой на изображении</div>
+    <div class="crop-box-wrap" id="cropWrap">
+      <img id="cropPreviewImg" alt="Обрезка" />
+      <div class="crop-rect" id="cropRect"></div>
+    </div>
+    <div class="crop-actions">
+      <button type="button" class="primary" id="cropApplyBtn">Применить обрезку</button>
+      <button type="button" class="secondary" id="cropResetBtn">Сбросить кроп</button>
+      <button type="button" class="secondary" id="cropCancelBtn">Отмена</button>
+    </div>
+  </div>
+
+  <canvas id="canvas" hidden></canvas>
+  <script>
+    const ASPECT_RATIO = 0.55;
+
+    const fileInput = document.getElementById('fileInput');
+    const dropzone = document.getElementById('dropzone');
+    const compareBtn = document.getElementById('compareBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const rotLeftBtn = document.getElementById('rotLeftBtn');
+    const rotRightBtn = document.getElementById('rotRightBtn');
+    const flipHBtn = document.getElementById('flipHBtn');
+    const cropOpenBtn = document.getElementById('cropOpenBtn');
+    const videoBar = document.getElementById('videoBar');
+    const animLabel = document.getElementById('animLabel');
+    const videoPlayBtn = document.getElementById('videoPlayBtn');
+
+    const widthRange = document.getElementById('widthRange');
+    const widthNum = document.getElementById('widthNum');
+    const contrastRange = document.getElementById('contrastRange');
+    const contrastNum = document.getElementById('contrastNum');
+    const brightnessRange = document.getElementById('brightnessRange');
+    const brightnessNum = document.getElementById('brightnessNum');
+    const saturationRange = document.getElementById('saturationRange');
+    const saturationNum = document.getElementById('saturationNum');
+    const autoFitBtn = document.getElementById('autoFitBtn');
+    const manualScaleRow = document.getElementById('manualScaleRow');
+    const fontSizeRange = document.getElementById('fontSizeRange');
+    const fontSizeNum = document.getElementById('fontSizeNum');
+    const rampSelect = document.getElementById('rampSelect');
+    const customRamp = document.getElementById('customRamp');
+
+    const valContrast = document.getElementById('valContrast');
+    const valBrightness = document.getElementById('valBrightness');
+    const valSaturation = document.getElementById('valSaturation');
+    const valEffects = document.getElementById('valEffects');
+    const valModes = document.getElementById('valModes');
+
+    const bgColorPicker = document.getElementById('bgColorPicker');
+    const fgColorPicker = document.getElementById('fgColorPicker');
+
+    // Эффекты (10 шт.)
+    const ditherCheck = document.getElementById('ditherCheck');
+    const bayerCheck = document.getElementById('bayerCheck');
+    const sharpenCheck = document.getElementById('sharpenCheck');
+    const posterizeCheck = document.getElementById('posterizeCheck');
+    const thresholdCheck = document.getElementById('thresholdCheck');
+    const glitchCheck = document.getElementById('glitchCheck');
+    const vignetteCheck = document.getElementById('vignetteCheck');
+    const crtCheck = document.getElementById('crtCheck');
+    const edgeCheck = document.getElementById('edgeCheck');
+    const invertCheck = document.getElementById('invertCheck');
+    const effectChecks = Array.from(document.querySelectorAll('.effect-check'));
+
+    // Режимы (5 шт., включая Детализацию 4x)
+    const ssaaCheck = document.getElementById('ssaaCheck');
+    const halfBlockCheck = document.getElementById('halfBlockCheck');
+    const brailleCheck = document.getElementById('brailleCheck');
+    const colorCheck = document.getElementById('colorCheck');
+    const frameCheck = document.getElementById('frameCheck');
+    const modeChecks = Array.from(document.querySelectorAll('.mode-check'));
+
+    const statsBar = document.getElementById('statsBar');
+    const dimStat = document.getElementById('dimStat');
+    const charStat = document.getElementById('charStat');
+    const previewArea = document.getElementById('previewArea');
+    const placeholderMsg = document.getElementById('placeholderMsg');
+    const compareStage = document.getElementById('compareStage');
+    const outputCanvas = document.getElementById('outputCanvas');
+    const outCtx = outputCanvas.getContext('2d', { alpha: false });
+    const origOverlay = document.getElementById('origOverlay');
+    const compareDivider = document.getElementById('compareDivider');
+
+    const copyTextBtn = document.getElementById('copyTextBtn');
+    const copyPngBtn = document.getElementById('copyPngBtn');
+    const downloadTxtBtn = document.getElementById('downloadTxtBtn');
+    const downloadPngBtn = document.getElementById('downloadPngBtn');
+    const downloadGifBtn = document.getElementById('downloadGifBtn');
+
+    const cropModal = document.getElementById('cropModal');
+    const cropWrap = document.getElementById('cropWrap');
+    const cropPreviewImg = document.getElementById('cropPreviewImg');
+    const cropRect = document.getElementById('cropRect');
+    const cropApplyBtn = document.getElementById('cropApplyBtn');
+    const cropResetBtn = document.getElementById('cropResetBtn');
+    const cropCancelBtn = document.getElementById('cropCancelBtn');
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+    const prepCanvas = document.createElement('canvas');
+    const prepCtx = prepCanvas.getContext('2d');
+
+    const FONT_FAMILY = '"Cascadia Code", "Fira Code", Consolas, "Courier New", monospace';
+    const CHAR_RATIO = (() => {
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = `100px ${FONT_FAMILY}`;
+      return c.measureText('M').width / 100;
+    })();
+
+    const BAYER_4X4 = [
+      [ 0/16 - 0.5,  8/16 - 0.5,  2/16 - 0.5, 10/16 - 0.5],
+      [12/16 - 0.5,  4/16 - 0.5, 14/16 - 0.5,  6/16 - 0.5],
+      [ 3/16 - 0.5, 11/16 - 0.5,  1/16 - 0.5,  9/16 - 0.5],
+      [15/16 - 0.5,  7/16 - 0.5, 13/16 - 0.5,  5/16 - 0.5]
+    ];
+
+    const BRAILLE_MAP = [
+      [0, 0, 0x01], [0, 1, 0x02], [0, 2, 0x04], [0, 3, 0x40],
+      [1, 0, 0x08], [1, 1, 0x10], [1, 2, 0x20], [1, 3, 0x80]
+    ];
+
+    let mediaType = null;
+    let currentImg = null;
+    let videoEl = null;
+
+    let gifFrames = [];
+    let gifFrameIndex = 0;
+    let gifTimerId = null;
+
+    let animFrameId = null;
+    let isPlaying = false;
+
+    let rotation = 0;
+    let flipH = false;
+    let cropBox = null;
+
+    let asciiGrid = [];
+    let lastPlainText = '';
+    let isComparing = false;
+    let splitPercent = 50;
+    let isDraggingDivider = false;
+    let isAutoFit = true;
+
+    // Независимое переключение вкладок внутри верхней и нижней папок
+    document.querySelectorAll('.folder-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const group = tab.dataset.group;
+        const target = tab.dataset.tab;
+        document.querySelectorAll(`.folder-tab[data-group="${group}"]`).forEach(t => t.classList.toggle('active', t === tab));
+        document.querySelectorAll(`.folder-pane[data-group="${group}"]`).forEach(p => p.classList.toggle('active', p.dataset.pane === target));
+      });
+    });
+
+    function updateTabLabels() {
+      const c = parseInt(contrastRange.value, 10) || 0;
+      const b = parseInt(brightnessRange.value, 10) || 0;
+      const s = parseInt(saturationRange.value, 10) || 0;
+      valContrast.textContent = c > 0 ? `+${c}` : `${c}`;
+      valBrightness.textContent = b > 0 ? `+${b}` : `${b}`;
+      valSaturation.textContent = `${s}%`;
+      valEffects.textContent = `${effectChecks.filter(ch => ch.checked).length}`;
+      valModes.textContent = `${modeChecks.filter(ch => ch.checked).length}`;
+    }
+
+    function encodeGif(framesData, width, height) {
+      const out = [];
+      const writeStr = (s) => { for (let i = 0; i < s.length; i++) out.push(s.charCodeAt(i)); };
+      const writeU16 = (v) => { out.push(v & 0xff, (v >> 8) & 0xff); };
+
+      const hist = new Map();
+      const step = Math.max(1, Math.floor(framesData.length / 25));
+      for (let f = 0; f < framesData.length; f += step) {
+        const d = framesData[f].rgba;
+        for (let i = 0; i < d.length; i += 16) {
+          const qr = d[i] & 0xfc;
+          const qg = d[i + 1] & 0xfc;
+          const qb = d[i + 2] & 0xfc;
+          const key = (qr << 16) | (qg << 8) | qb;
+          hist.set(key, (hist.get(key) || 0) + 1);
+        }
+      }
+
+      const sorted = Array.from(hist.entries()).sort((a, b) => b[1] - a[1]);
+      const palette = [];
+      for (let i = 0; i < Math.min(256, sorted.length); i++) {
+        const key = sorted[i][0];
+        palette.push([(key >> 16) & 0xff, (key >> 8) & 0xff, key & 0xff]);
+      }
+      if (palette.length === 0) palette.push([0, 0, 0]);
+
+      let colorBits = 1;
+      while ((1 << colorBits) < palette.length) colorBits++;
+      const tableSize = 1 << colorBits;
+      const actualColors = palette.length;
+      while (palette.length < tableSize) palette.push([0, 0, 0]);
+
+      const lut = new Int16Array(32768).fill(-1);
+      const getNearestIndex = (r, g, b) => {
+        const key15 = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+        const cached = lut[key15];
+        if (cached !== -1) return cached;
+
+        let bestIdx = 0;
+        let bestDist = 1e9;
+        for (let i = 0; i < actualColors; i++) {
+          const pr = palette[i][0];
+          const pg = palette[i][1];
+          const pb = palette[i][2];
+          const dr = r - pr;
+          const dg = g - pg;
+          const db = b - pb;
+          const dist = dr * dr * 2 + dg * dg * 4 + db * db * 3;
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestIdx = i;
+            if (dist === 0) break;
+          }
+        }
+        lut[key15] = bestIdx;
+        return bestIdx;
+      };
+
+      writeStr('GIF89a');
+      writeU16(width);
+      writeU16(height);
+      out.push(0x80 | ((colorBits - 1) << 4) | (colorBits - 1), 0, 0);
+
+      for (let i = 0; i < tableSize; i++) {
+        out.push(palette[i][0], palette[i][1], palette[i][2]);
+      }
+
+      out.push(0x21, 0xff, 0x0b);
+      writeStr('NETSCAPE2.0');
+      out.push(0x03, 0x01, 0x00, 0x00, 0x00);
+
+      const minCodeSize = Math.max(2, colorBits);
+      const pxCount = width * height;
+      const indexed = new Uint8Array(pxCount);
+
+      for (const frame of framesData) {
+        const delayCs = Math.max(2, Math.round(frame.delayMs / 10));
+        out.push(0x21, 0xf9, 0x04, 0x00);
+        writeU16(delayCs);
+        out.push(0x00, 0x00);
+
+        out.push(0x2c);
+        writeU16(0);
+        writeU16(0);
+        writeU16(width);
+        writeU16(height);
+        out.push(0x00, minCodeSize);
+
+        const rgba = frame.rgba;
+        for (let i = 0; i < pxCount; i++) {
+          const p = i * 4;
+          indexed[i] = getNearestIndex(rgba[p], rgba[p + 1], rgba[p + 2]);
+        }
+
+        const clearCode = 1 << minCodeSize;
+        const eoiCode = clearCode + 1;
+        let codeSize = minCodeSize + 1;
+        let nextCode = eoiCode + 1;
+        let dict = new Map();
+
+        const subBlock = [];
+        let bitBuf = 0;
+        let bitCnt = 0;
+
+        const emitCode = (code) => {
+          bitBuf |= code << bitCnt;
+          bitCnt += codeSize;
+          while (bitCnt >= 8) {
+            subBlock.push(bitBuf & 0xff);
+            bitBuf >>= 8;
+            bitCnt -= 8;
+            if (subBlock.length === 255) {
+              out.push(255);
+              for (let k = 0; k < 255; k++) out.push(subBlock[k]);
+              subBlock.length = 0;
+            }
+          }
+        };
+
+        emitCode(clearCode);
+        let prefix = indexed[0];
+
+        for (let i = 1; i < pxCount; i++) {
+          const k = indexed[i];
+          const key = (prefix << 8) | k;
+          const found = dict.get(key);
+          if (found !== undefined) {
+            prefix = found;
+          } else {
+            emitCode(prefix);
+            if (nextCode < 4096) {
+              dict.set(key, nextCode++);
+              if (nextCode > (1 << codeSize) && codeSize < 12) codeSize++;
+            } else {
+              emitCode(clearCode);
+              dict.clear();
+              codeSize = minCodeSize + 1;
+              nextCode = eoiCode + 1;
+            }
+            prefix = k;
+          }
+        }
+
+        emitCode(prefix);
+        emitCode(eoiCode);
+        if (bitCnt > 0) subBlock.push(bitBuf & 0xff);
+
+        if (subBlock.length > 0) {
+          out.push(subBlock.length);
+          for (let k = 0; k < subBlock.length; k++) out.push(subBlock[k]);
+        }
+        out.push(0x00);
+      }
+
+      out.push(0x3b);
+      return new Uint8Array(out);
+    }
+
+    function bindRangeAndNumber(rangeEl, numEl, min, max, fallback, isFloat, onUpdate) {
+      const parse = isFloat ? parseFloat : (v) => parseInt(v, 10);
+
+      rangeEl.addEventListener('input', () => {
+        numEl.value = rangeEl.value;
+        onUpdate(parse(rangeEl.value));
+      });
+      numEl.addEventListener('input', () => {
+        if (numEl.value === '' || numEl.value === '-') return;
+        const parsed = parse(numEl.value);
+        if (Number.isNaN(parsed)) return;
+        const clamped = Math.max(min, Math.min(max, parsed));
+        rangeEl.value = clamped;
+        onUpdate(clamped);
+      });
+      numEl.addEventListener('change', () => {
+        const parsed = parse(numEl.value);
+        const clamped = Number.isNaN(parsed) ? fallback : Math.max(min, Math.min(max, parsed));
+        numEl.value = clamped;
+        rangeEl.value = clamped;
+        onUpdate(clamped);
+      });
+    }
+
+    function setWidth(val) {
+      const clamped = Math.max(15, Math.min(300, parseInt(val, 10) || 100));
+      widthRange.value = clamped;
+      widthNum.value = clamped;
+      renderAscii();
+    }
+
+    function setAutoFit(active) {
+      isAutoFit = active;
+      autoFitBtn.classList.toggle('active', isAutoFit);
+      manualScaleRow.style.display = isAutoFit ? 'none' : 'flex';
+      if (hasMedia()) drawGridToCanvas(outputCanvas, outCtx, 0);
+    }
+
+    function calcAutoFontSize(cols, rows) {
+      const availW = Math.max(100, previewArea.clientWidth - 48);
+      const availH = Math.max(100, previewArea.clientHeight - 48);
+      const sizeByWidth = availW / (cols * CHAR_RATIO);
+      const sizeByHeight = availH / rows;
+      return Math.max(1, Math.min(30, Math.floor(Math.min(sizeByWidth, sizeByHeight) * 10) / 10));
+    }
+
+    function applyTerminalColors(bg, fg) {
+      bgColorPicker.value = bg;
+      fgColorPicker.value = fg;
+      previewArea.style.backgroundColor = bg;
+      if (hasMedia()) {
+        if (halfBlockCheck.checked) renderAscii();
+        else drawGridToCanvas(outputCanvas, outCtx, 0);
+      }
+    }
+
+    function updateCompareSplit(percent) {
+      splitPercent = Math.max(0, Math.min(100, percent));
+      origOverlay.style.clipPath = `inset(0 ${100 - splitPercent}% 0 0)`;
+      compareDivider.style.left = `${splitPercent}%`;
+    }
+
+    function setCompareMode(active) {
+      if (!hasMedia() && active) return;
+      isComparing = active;
+      compareBtn.classList.toggle('active', isComparing);
+      compareStage.classList.toggle('comparing', isComparing);
+      if (isComparing) {
+        updateCompareSplit(splitPercent);
+        renderAscii();
+      }
+    }
+
+    function hasMedia() {
+      if (mediaType === 'image') return Boolean(currentImg);
+      if (mediaType === 'video') return Boolean(videoEl && videoEl.readyState >= 2);
+      if (mediaType === 'gif') return gifFrames.length > 0;
+      return false;
+    }
+
+    function stopAnimationLoop() {
+      if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+      if (gifTimerId) { clearTimeout(gifTimerId); gifTimerId = null; }
+      if (videoEl) { videoEl.pause(); videoEl.src = ''; videoEl = null; }
+      if (gifFrames.length) { gifFrames.forEach(f => f.bitmap.close?.()); gifFrames = []; }
+      gifFrameIndex = 0;
+      isPlaying = false;
+      videoBar.classList.remove('visible');
+      downloadGifBtn.style.display = 'none';
+    }
+
+    function startVideoLoop() {
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      function tick() {
+        if (mediaType === 'video' && videoEl && !videoEl.paused && !videoEl.ended) renderAscii();
+        if (isPlaying && mediaType === 'video') animFrameId = requestAnimationFrame(tick);
+      }
+      isPlaying = true;
+      videoPlayBtn.textContent = '⏸ Пауза';
+      videoPlayBtn.classList.add('active');
+      animFrameId = requestAnimationFrame(tick);
+    }
+
+    function startGifLoop() {
+      if (gifTimerId) clearTimeout(gifTimerId);
+      isPlaying = true;
+      videoPlayBtn.textContent = '⏸ Пауза';
+      videoPlayBtn.classList.add('active');
+
+      function step() {
+        if (!isPlaying || mediaType !== 'gif' || !gifFrames.length) return;
+        renderAscii();
+        const delay = gifFrames[gifFrameIndex].delayMs;
+        gifFrameIndex = (gifFrameIndex + 1) % gifFrames.length;
+        gifTimerId = setTimeout(step, delay);
+      }
+      step();
+    }
+    async function loadGifFile(file) {
+      if ('ImageDecoder' in window) {
+        try {
+          const buffer = await file.arrayBuffer();
+          const decoder = new ImageDecoder({ data: buffer, type: 'image/gif' });
+          await decoder.tracks.ready;
+          const frameCount = decoder.tracks.selectedTrack.frameCount;
+
+          if (frameCount > 1) {
+            const decodedFrames = [];
+            for (let i = 0; i < frameCount; i++) {
+              const res = await decoder.decode({ frameIndex: i });
+              const videoFrame = res.image;
+              const delayMs = videoFrame.duration ? Math.max(20, Math.round(videoFrame.duration / 1000)) : 100;
+              const bitmap = await createImageBitmap(videoFrame);
+              videoFrame.close();
+              decodedFrames.push({ bitmap, delayMs });
+            }
+            decoder.close();
+
+            mediaType = 'gif';
+            gifFrames = decodedFrames;
+            gifFrameIndex = 0;
+            animLabel.textContent = `GIF (${frameCount} кадр.)`;
+            videoBar.classList.add('visible');
+            downloadGifBtn.style.display = 'block';
+            showStage();
+            startGifLoop();
+            return;
+          }
+          decoder.close();
+        } catch (err) {
+          console.warn('Не удалось декодировать GIF как анимацию:', err);
+        }
+      }
+      loadStaticImage(file);
+    }
+
+    function showStage() {
+      placeholderMsg.style.display = 'none';
+      compareStage.classList.add('has-media');
+    }
+
+    function loadStaticImage(file) {
+      mediaType = 'image';
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImg = img;
+          showStage();
+          renderAscii();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function loadMediaFile(file) {
+      if (!file) return;
+      stopAnimationLoop();
+      rotation = 0;
+      flipH = false;
+      cropBox = null;
+      flipHBtn.classList.remove('active');
+      cropOpenBtn.classList.remove('active');
+
+      if (file.type === 'image/gif') { loadGifFile(file); return; }
+      if (file.type.startsWith('video/')) {
+        mediaType = 'video';
+        const url = URL.createObjectURL(file);
+        const vid = document.createElement('video');
+        vid.src = url;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.onloadeddata = () => {
+          videoEl = vid;
+          animLabel.textContent = 'Видео';
+          videoBar.classList.add('visible');
+          downloadGifBtn.style.display = 'block';
+          showStage();
+          vid.play();
+          startVideoLoop();
+        };
+        return;
+      }
+      if (file.type.startsWith('image/')) loadStaticImage(file);
+    }
+
+    function prepareSourceCanvas(applyCrop = true) {
+      let src, rawW, rawH;
+
+      if (mediaType === 'video') {
+        src = videoEl;
+        rawW = src.videoWidth;
+        rawH = src.videoHeight;
+      } else if (mediaType === 'gif') {
+        src = gifFrames[gifFrameIndex].bitmap;
+        rawW = src.width;
+        rawH = src.height;
+      } else {
+        src = currentImg;
+        rawW = src.naturalWidth;
+        rawH = src.naturalHeight;
+      }
+
+      const isRotated90 = rotation === 90 || rotation === 270;
+      const rotW = isRotated90 ? rawH : rawW;
+      const rotH = isRotated90 ? rawW : rawH;
+
+      prepCanvas.width = rotW;
+      prepCanvas.height = rotH;
+      prepCtx.save();
+      prepCtx.translate(rotW / 2, rotH / 2);
+      if (flipH) prepCtx.scale(-1, 1);
+      prepCtx.rotate((rotation * Math.PI) / 180);
+      prepCtx.drawImage(src, -rawW / 2, -rawH / 2, rawW, rawH);
+      prepCtx.restore();
+
+      if (applyCrop && cropBox) {
+        const sx = Math.round(cropBox.x * rotW);
+        const sy = Math.round(cropBox.y * rotH);
+        const sw = Math.max(1, Math.round(cropBox.w * rotW));
+        const sh = Math.max(1, Math.round(cropBox.h * rotH));
+        return { canvas: prepCanvas, sx, sy, sw, sh };
+      }
+
+      return { canvas: prepCanvas, sx: 0, sy: 0, sw: rotW, sh: rotH };
+    }
+
+    function updateStats(width, height, totalChars) {
+      dimStat.textContent = `${width} × ${height}`;
+      charStat.textContent = `${totalChars.toLocaleString('ru-RU')} симв.`;
+      statsBar.classList.remove('warn', 'danger');
+      if (totalChars > 4096) {
+        statsBar.classList.add('danger');
+        statsBar.title = 'Превышен лимит одного сообщения Telegram (4096) и Discord (2000)';
+      } else if (totalChars > 500) {
+        statsBar.classList.add('warn');
+        statsBar.title = 'Больше лимита чата Twitch (500 симв.), но поместится в Telegram/ВК';
+      } else {
+        statsBar.title = 'Поместится даже в одно сообщение чата Twitch (до 500 симв.)';
+      }
+    }
+
+    function drawGridToCanvas(targetCanvas, targetCtx, padding, scaleMultiplier = 1, forcedFontSize = null) {
+      if (!asciiGrid.length) return;
+      const rows = asciiGrid.length;
+      const cols = asciiGrid[0].length;
+
+      let fontSize;
+      if (forcedFontSize !== null) {
+        fontSize = forcedFontSize;
+      } else if (padding === 0 && isAutoFit) {
+        fontSize = calcAutoFontSize(cols, rows);
+        fontSizeRange.value = fontSize;
+        fontSizeNum.value = fontSize;
+      } else {
+        fontSize = Math.max(1, parseFloat(fontSizeRange.value) || 8) * scaleMultiplier;
+      }
+
+      const charWidth = fontSize * CHAR_RATIO;
+      const lineHeight = fontSize;
+
+      const w = Math.max(1, Math.ceil(cols * charWidth + padding * 2));
+      const h = Math.max(1, Math.ceil(rows * lineHeight + padding * 2));
+
+      if (targetCanvas.width !== w || targetCanvas.height !== h) {
+        targetCanvas.width = w;
+        targetCanvas.height = h;
+      }
+
+      const bgCol = bgColorPicker.value;
+      const fgCol = fgColorPicker.value;
+      const isColor = colorCheck.checked;
+      const isHalfBlock = halfBlockCheck.checked && !brailleCheck.checked;
+      const isCrt = crtCheck.checked;
+
+      targetCtx.save();
+      targetCtx.fillStyle = bgCol;
+      targetCtx.fillRect(0, 0, w, h);
+
+      if (isHalfBlock) {
+        const cellW = Math.ceil(charWidth);
+        const halfH = Math.ceil(lineHeight / 2);
+        const fullH = Math.ceil(lineHeight);
+        for (let y = 0; y < rows; y++) {
+          const row = asciiGrid[y];
+          const py = Math.floor(padding + y * lineHeight);
+          for (let x = 0; x < cols; x++) {
+            const cell = row[x];
+            const px = Math.floor(padding + x * charWidth);
+            if (cell.bg && cell.bg !== bgCol) {
+              targetCtx.fillStyle = cell.bg;
+              targetCtx.fillRect(px, py, cellW, fullH);
+            }
+            if (cell.color && cell.color !== cell.bg) {
+              targetCtx.fillStyle = cell.color;
+              targetCtx.fillRect(px, py, cellW, halfH);
+            }
+          }
+        }
+      } else {
+        targetCtx.font = `${fontSize}px ${FONT_FAMILY}`;
+        targetCtx.textBaseline = 'top';
+
+        if (!isColor) {
+          targetCtx.fillStyle = fgCol;
+          for (let y = 0; y < rows; y++) {
+            const row = asciiGrid[y];
+            let line = '';
+            for (let x = 0; x < cols; x++) line += row[x].ch;
+            targetCtx.fillText(line, padding, padding + y * lineHeight);
+          }
+        } else {
+          for (let y = 0; y < rows; y++) {
+            const row = asciiGrid[y];
+            const py = padding + y * lineHeight;
+            for (let x = 0; x < cols; x++) {
+              const cell = row[x];
+              if (cell.ch === ' ' || cell.ch === '⠀') continue;
+              targetCtx.fillStyle = cell.color;
+              targetCtx.fillText(cell.ch, padding + x * charWidth, py);
+            }
+          }
+        }
+      }
+
+      if (isCrt) {
+        targetCtx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+        const step = Math.max(2, Math.round(lineHeight / 2));
+        for (let y = 0; y < h; y += step * 2) {
+          targetCtx.fillRect(0, y, w, step);
+        }
+      }
+
+      targetCtx.restore();
+    }
+
+    function applyTerminalFrame(grid, text) {
+      if (!frameCheck.checked || !grid.length) return { grid, text };
+      const cols = grid[0].length;
+      const fg = fgColorPicker.value;
+
+      const makeCell = (ch) => ({ ch, color: fg, bg: null });
+      const topRow = [makeCell('╔'), ...Array.from({ length: cols }, () => makeCell('═')), makeCell('╗')];
+      const botRow = [makeCell('╚'), ...Array.from({ length: cols }, () => makeCell('═')), makeCell('╝')];
+
+      const framedGrid = [topRow];
+      for (const r of grid) {
+        framedGrid.push([makeCell('║'), ...r, makeCell('║')]);
+      }
+      framedGrid.push(botRow);
+
+      const lines = text.trimEnd().split('\n');
+      const topStr = '╔' + '═'.repeat(cols) + '╗';
+      const botStr = '╚' + '═'.repeat(cols) + '╝';
+      const framedText = [topStr, ...lines.map(l => '║' + l + '║'), botStr].join('\n') + '\n';
+
+      return { grid: framedGrid, text: framedText };
+    }
+
+    // Режим «Детализация 4x» (Суперсэмплинг 4x4 с усилением локального микроконтраста)
+    function sampleWithSSAA(prep, targetW, targetH) {
+      const ss = 4;
+      const hiW = targetW * ss;
+      const hiH = targetH * ss;
+
+      canvas.width = hiW;
+      canvas.height = hiH;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(prep.canvas, prep.sx, prep.sy, prep.sw, prep.sh, 0, 0, hiW, hiH);
+
+      const hiData = ctx.getImageData(0, 0, hiW, hiH).data;
+      const outData = new Uint8ClampedArray(targetW * targetH * 4);
+
+      for (let y = 0; y < targetH; y++) {
+        for (let x = 0; x < targetW; x++) {
+          let rSum = 0, gSum = 0, bSum = 0;
+          let minL = 255, maxL = 0;
+
+          for (let dy = 0; dy < ss; dy++) {
+            for (let dx = 0; dx < ss; dx++) {
+              const p = ((y * ss + dy) * hiW + (x * ss + dx)) * 4;
+              const r = hiData[p];
+              const g = hiData[p + 1];
+              const b = hiData[p + 2];
+              const l = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (l < minL) minL = l;
+              if (l > maxL) maxL = l;
+              rSum += r;
+              gSum += g;
+              bSum += b;
+            }
+          }
+
+          let rAvg = rSum / 16;
+          let gAvg = gSum / 16;
+          let bAvg = bSum / 16;
+          const lAvg = 0.299 * rAvg + 0.587 * gAvg + 0.114 * bAvg;
+
+          // Если внутри ячейки проходит тонкая граница (перепад яркости), акцентируем её
+          const spread = maxL - minL;
+          if (spread > 28 && lAvg > 1) {
+            const targetL = lAvg < 128 ? Math.max(0, lAvg - spread * 0.28) : Math.min(255, lAvg + spread * 0.28);
+            const scale = targetL / lAvg;
+            rAvg *= scale;
+            gAvg *= scale;
+            bAvg *= scale;
+          }
+
+          const outIdx = (y * targetW + x) * 4;
+          outData[outIdx] = Math.max(0, Math.min(255, rAvg));
+          outData[outIdx + 1] = Math.max(0, Math.min(255, gAvg));
+          outData[outIdx + 2] = Math.max(0, Math.min(255, bAvg));
+          outData[outIdx + 3] = 255;
+        }
+      }
+      return outData;
+    }
+
+    function renderAscii(skipScreenDraw = false) {
+      if (!hasMedia()) return;
+
+      const prep = prepareSourceCanvas(true);
+      const width = Math.max(15, Math.min(300, parseInt(widthRange.value, 10) || 100));
+      const contrast = Math.max(-100, Math.min(100, parseInt(contrastRange.value, 10) || 0));
+      const brightness = Math.max(-100, Math.min(100, parseInt(brightnessRange.value, 10) || 0));
+      const sat = Math.max(0, Math.min(200, parseInt(saturationRange.value, 10) || 0)) / 100;
+
+      const isSsaa = ssaaCheck.checked;
+      const isBraille = brailleCheck.checked;
+      const isHalfBlock = halfBlockCheck.checked && !isBraille;
+      const isDither = ditherCheck.checked;
+      const isBayer = bayerCheck.checked;
+      const isSharpen = sharpenCheck.checked;
+      const isPosterize = posterizeCheck.checked;
+      const isThreshold = thresholdCheck.checked;
+      const isGlitch = glitchCheck.checked;
+      const isVignette = vignetteCheck.checked;
+      const isColor = colorCheck.checked;
+      const isEdge = edgeCheck.checked;
+      const invert = invertCheck.checked;
+
+      const charRows = Math.max(1, Math.round((prep.sh / prep.sw) * width * ASPECT_RATIO));
+
+      const sampleW = isBraille ? width * 2 : width;
+      const sampleH = isBraille ? charRows * 4 : (isHalfBlock ? charRows * 2 : charRows);
+
+      if (isComparing && !skipScreenDraw) {
+        origOverlay.width = prep.sw;
+        origOverlay.height = prep.sh;
+        const oCtx = origOverlay.getContext('2d');
+        oCtx.drawImage(prep.canvas, prep.sx, prep.sy, prep.sw, prep.sh, 0, 0, prep.sw, prep.sh);
+      }
+
+      let imageData;
+      if (isSsaa) {
+        imageData = sampleWithSSAA(prep, sampleW, sampleH);
+      } else {
+        canvas.width = sampleW;
+        canvas.height = sampleH;
+        ctx.drawImage(prep.canvas, prep.sx, prep.sy, prep.sw, prep.sh, 0, 0, sampleW, sampleH);
+        imageData = ctx.getImageData(0, 0, sampleW, sampleH).data;
+      }
+
+      const factor = (259 * (contrast + 255)) / (255 * (259 - contrast));
+      const totalPx = sampleW * sampleH;
+
+      let rgbMap = new Uint8ClampedArray(totalPx * 3);
+      const shiftX = isGlitch ? Math.max(1, Math.round(sampleW * 0.025)) : 0;
+
+      for (let y = 0; y < sampleH; y++) {
+        const ny = (y / Math.max(1, sampleH - 1)) * 2 - 1;
+
+        for (let x = 0; x < sampleW; x++) {
+          const idx = y * sampleW + x;
+
+          const rx = Math.max(0, Math.min(sampleW - 1, x - shiftX));
+          const bx = Math.max(0, Math.min(sampleW - 1, x + shiftX));
+
+          const pR = (y * sampleW + rx) * 4;
+          const pG = (y * sampleW + x) * 4;
+          const pB = (y * sampleW + bx) * 4;
+
+          let r = factor * (imageData[pR] - 128) + 128 + brightness;
+          let g = factor * (imageData[pG + 1] - 128) + 128 + brightness;
+          let b = factor * (imageData[pB + 2] - 128) + 128 + brightness;
+
+          const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+          r = gray + (r - gray) * sat;
+          g = gray + (g - gray) * sat;
+          b = gray + (b - gray) * sat;
+
+          if (isVignette) {
+            const nx = (x / Math.max(1, sampleW - 1)) * 2 - 1;
+            const distSq = (nx * nx + ny * ny) * 0.55;
+            const vig = Math.max(0.15, 1 - distSq);
+            r *= vig;
+            g *= vig;
+            b *= vig;
+          }
+
+          if (isPosterize) {
+            r = Math.round(r / 64) * 64;
+            g = Math.round(g / 64) * 64;
+            b = Math.round(b / 64) * 64;
+          }
+
+          if (invert) {
+            r = 255 - r;
+            g = 255 - g;
+            b = 255 - b;
+          }
+
+          rgbMap[idx * 3] = Math.max(0, Math.min(255, r));
+          rgbMap[idx * 3 + 1] = Math.max(0, Math.min(255, g));
+          rgbMap[idx * 3 + 2] = Math.max(0, Math.min(255, b));
+        }
+      }
+
+      if (isSharpen && sampleW > 2 && sampleH > 2) {
+        const sharpRgb = new Uint8ClampedArray(rgbMap);
+        for (let y = 1; y < sampleH - 1; y++) {
+          for (let x = 1; x < sampleW - 1; x++) {
+            const i = (y * sampleW + x) * 3;
+            const up = ((y - 1) * sampleW + x) * 3;
+            const dn = ((y + 1) * sampleW + x) * 3;
+            const lt = (y * sampleW + (x - 1)) * 3;
+            const rt = (y * sampleW + (x + 1)) * 3;
+            for (let c = 0; c < 3; c++) {
+              const val = 5 * rgbMap[i + c] - rgbMap[up + c] - rgbMap[dn + c] - rgbMap[lt + c] - rgbMap[rt + c];
+              sharpRgb[i + c] = Math.max(0, Math.min(255, val));
+            }
+          }
+        }
+        rgbMap = sharpRgb;
+      }
+
+      const lumMap = new Float32Array(totalPx);
+      for (let i = 0; i < totalPx; i++) {
+        let l = 0.299 * rgbMap[i * 3] + 0.587 * rgbMap[i * 3 + 1] + 0.114 * rgbMap[i * 3 + 2];
+        if (isThreshold) l = l >= 128 ? 255 : 0;
+        lumMap[i] = l;
+      }
+
+      if (isBraille) {
+        let rawGrid = new Array(charRows);
+        let rawText = '';
+
+        for (let cy = 0; cy < charRows; cy++) {
+          const row = new Array(width);
+          for (let cx = 0; cx < width; cx++) {
+            let mask = 0;
+            let rSum = 0, gSum = 0, bSum = 0, litCount = 0;
+
+            for (let k = 0; k < 8; k++) {
+              const dx = BRAILLE_MAP[k][0];
+              const dy = BRAILLE_MAP[k][1];
+              const bit = BRAILLE_MAP[k][2];
+              const px = cx * 2 + dx;
+              const py = cy * 4 + dy;
+              const pIdx = py * sampleW + px;
+
+              let thresh = 127;
+              if (isBayer) thresh += BAYER_4X4[py & 3][px & 3] * 140;
+
+              if (lumMap[pIdx] > thresh) {
+                mask |= bit;
+                rSum += rgbMap[pIdx * 3];
+                gSum += rgbMap[pIdx * 3 + 1];
+                bSum += rgbMap[pIdx * 3 + 2];
+                litCount++;
+              }
+            }
+
+            const ch = String.fromCharCode(0x2800 + mask);
+            let col = fgColorPicker.value;
+            if (isColor) {
+              if (litCount > 0) {
+                col = `rgb(${Math.round(rSum / litCount)},${Math.round(gSum / litCount)},${Math.round(bSum / litCount)})`;
+              } else {
+                const baseIdx = (cy * 4 * sampleW + cx * 2) * 3;
+                col = `rgb(${rgbMap[baseIdx]},${rgbMap[baseIdx + 1]},${rgbMap[baseIdx + 2]})`;
+              }
+            }
+
+            row[cx] = { ch, color: col, bg: null };
+            rawText += ch;
+          }
+          rawGrid[cy] = row;
+          rawText += '\n';
+        }
+
+        const framed = applyTerminalFrame(rawGrid, rawText);
+        asciiGrid = framed.grid;
+        lastPlainText = framed.text;
+
+        if (!skipScreenDraw) {
+          drawGridToCanvas(outputCanvas, outCtx, 0);
+          updateStats(asciiGrid[0].length, asciiGrid.length, lastPlainText.length);
+        }
+        return;
+      }
+
+      if (isHalfBlock) {
+        let rawGrid = new Array(charRows);
+        let rawText = '';
+        const fgBase = fgColorPicker.value;
+        const bgBase = bgColorPicker.value;
+
+        for (let y = 0; y < charRows; y++) {
+          const row = new Array(width);
+          const yTop = y * 2;
+          const yBot = y * 2 + 1;
+          for (let x = 0; x < width; x++) {
+            const iTop = yTop * width + x;
+            const iBot = yBot * width + x;
+
+            let topCol, botCol;
+            if (isColor) {
+              topCol = `rgb(${rgbMap[iTop * 3]},${rgbMap[iTop * 3 + 1]},${rgbMap[iTop * 3 + 2]})`;
+              botCol = `rgb(${rgbMap[iBot * 3]},${rgbMap[iBot * 3 + 1]},${rgbMap[iBot * 3 + 2]})`;
+            } else {
+              const tOff = isBayer ? BAYER_4X4[yTop & 3][x & 3] * 140 : 0;
+              const bOff = isBayer ? BAYER_4X4[yBot & 3][x & 3] * 140 : 0;
+              topCol = lumMap[iTop] + tOff > 127 ? fgBase : bgBase;
+              botCol = lumMap[iBot] + bOff > 127 ? fgBase : bgBase;
+            }
+
+            row[x] = { ch: '▀', color: topCol, bg: botCol };
+            rawText += '▀';
+          }
+          rawGrid[y] = row;
+          rawText += '\n';
+        }
+
+        const framed = applyTerminalFrame(rawGrid, rawText);
+        asciiGrid = framed.grid;
+        lastPlainText = framed.text;
+
+        if (!skipScreenDraw) {
+          drawGridToCanvas(outputCanvas, outCtx, 0);
+          updateStats(asciiGrid[0].length, asciiGrid.length, lastPlainText.length);
+        }
+        return;
+      }
+
+      let ramp = customRamp.value.length > 0 ? customRamp.value : '@%#*+=-:. ';
+      ramp = Array.from(ramp).reverse().join('');
+
+      const chars = Array.from(ramp);
+      const maxIdx = chars.length - 1;
+
+      let workLum = lumMap;
+      if (isEdge) {
+        workLum = new Float32Array(width * sampleH);
+        for (let y = 1; y < sampleH - 1; y++) {
+          for (let x = 1; x < width - 1; x++) {
+            const tl = lumMap[(y - 1) * width + (x - 1)];
+            const tc = lumMap[(y - 1) * width + x];
+            const tr = lumMap[(y - 1) * width + (x + 1)];
+            const ml = lumMap[y * width + (x - 1)];
+            const mr = lumMap[y * width + (x + 1)];
+            const bl = lumMap[(y + 1) * width + (x - 1)];
+            const bc = lumMap[(y + 1) * width + x];
+            const br = lumMap[(y + 1) * width + (x + 1)];
+
+            const gx = -tl - 2 * ml - bl + tr + 2 * mr + br;
+            const gy = -tl - 2 * tc - tr + bl + 2 * bc + br;
+            workLum[y * width + x] = Math.min(255, Math.sqrt(gx * gx + gy * gy) * 0.7);
+          }
+        }
+      } else if (isDither) {
+        workLum = new Float32Array(lumMap);
+      }
+
+      let rawGrid = new Array(sampleH);
+      let rawText = '';
+
+      for (let y = 0; y < sampleH; y++) {
+        const row = new Array(width);
+        for (let x = 0; x < width; x++) {
+          const idx = y * width + x;
+          let lumVal = workLum[idx];
+          if (isBayer && maxIdx > 0) {
+            lumVal += BAYER_4X4[y & 3][x & 3] * (255 / maxIdx);
+          }
+          const oldLum = Math.max(0, Math.min(255, lumVal));
+          const charIdx = Math.round((oldLum / 255) * maxIdx);
+          const ch = chars[charIdx];
+
+          if (isDither && !isBayer && maxIdx > 0) {
+            const quantizedLum = (charIdx / maxIdx) * 255;
+            const err = oldLum - quantizedLum;
+            if (x + 1 < width) workLum[idx + 1] += err * (7 / 16);
+            if (y + 1 < sampleH) {
+              if (x > 0) workLum[idx + width - 1] += err * (3 / 16);
+              workLum[idx + width] += err * (5 / 16);
+              if (x + 1 < width) workLum[idx + width + 1] += err * (1 / 16);
+            }
+          }
+
+          const r = rgbMap[idx * 3];
+          const g = rgbMap[idx * 3 + 1];
+          const b = rgbMap[idx * 3 + 2];
+          const color = `rgb(${r},${g},${b})`;
+
+          row[x] = { ch, color, bg: null };
+          rawText += ch;
+        }
+        rawGrid[y] = row;
+        rawText += '\n';
+      }
+
+      const framed = applyTerminalFrame(rawGrid, rawText);
+      asciiGrid = framed.grid;
+      lastPlainText = framed.text;
+
+      if (!skipScreenDraw) {
+        drawGridToCanvas(outputCanvas, outCtx, 0);
+        updateStats(asciiGrid[0].length, asciiGrid.length, lastPlainText.length);
+      }
+    }
+
+    function createExportCanvas() {
+      const exportCanvas = document.createElement('canvas');
+      const eCtx = exportCanvas.getContext('2d');
+      drawGridToCanvas(exportCanvas, eCtx, 20, 1.5);
+      return exportCanvas;
+    }
+
+    downloadGifBtn.addEventListener('click', async () => {
+      if (!hasMedia() || (mediaType !== 'gif' && mediaType !== 'video')) return;
+
+      const wasPlaying = isPlaying;
+      if (mediaType === 'gif' && gifTimerId) clearTimeout(gifTimerId);
+      if (mediaType === 'video' && videoEl) videoEl.pause();
+      isPlaying = false;
+
+      const oldLabel = downloadGifBtn.textContent;
+      downloadGifBtn.disabled = true;
+
+      try {
+        const frameCanvas = document.createElement('canvas');
+        const fCtx = frameCanvas.getContext('2d', { willReadFrequently: true });
+        const exportFontSize = Math.max(4, Math.min(14, parseFloat(fontSizeRange.value) || 6));
+        const framesToEncode = [];
+
+        if (mediaType === 'gif') {
+          const total = gifFrames.length;
+          const savedIdx = gifFrameIndex;
+          for (let i = 0; i < total; i++) {
+            gifFrameIndex = i;
+            renderAscii(true);
+            drawGridToCanvas(frameCanvas, fCtx, 8, 1, exportFontSize);
+            const rgba = fCtx.getImageData(0, 0, frameCanvas.width, frameCanvas.height).data;
+            framesToEncode.push({ rgba: new Uint8ClampedArray(rgba), delayMs: gifFrames[i].delayMs });
+            if (i % 5 === 0) {
+              downloadGifBtn.textContent = `Сборка GIF: ${Math.round(((i + 1) / total) * 100)}%`;
+              await new Promise(r => setTimeout(r, 0));
+            }
+          }
+          gifFrameIndex = savedIdx;
+        } else if (mediaType === 'video' && videoEl) {
+          const duration = Math.min(10, videoEl.duration || 3);
+          const stepSec = 0.08;
+          const total = Math.max(1, Math.floor(duration / stepSec));
+
+          for (let i = 0; i < total; i++) {
+            videoEl.currentTime = i * stepSec;
+            await new Promise(r => { videoEl.onseeked = r; });
+            renderAscii(true);
+            drawGridToCanvas(frameCanvas, fCtx, 8, 1, exportFontSize);
+            const rgba = fCtx.getImageData(0, 0, frameCanvas.width, frameCanvas.height).data;
+            framesToEncode.push({ rgba: new Uint8ClampedArray(rgba), delayMs: 80 });
+            downloadGifBtn.textContent = `Захват видео: ${Math.round(((i + 1) / total) * 100)}%`;
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+
+        downloadGifBtn.textContent = 'Сжатие LZW...';
+        await new Promise(r => setTimeout(r, 10));
+
+        const gifBytes = encodeGif(framesToEncode, frameCanvas.width, frameCanvas.height);
+        const blob = new Blob([gifBytes], { type: 'image/gif' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ascii-art.gif';
+        a.click();
+        URL.revokeObjectURL(url);
+      } finally {
+        downloadGifBtn.disabled = false;
+        downloadGifBtn.textContent = oldLabel;
+        renderAscii();
+        if (wasPlaying) {
+          if (mediaType === 'gif') startGifLoop();
+          else if (mediaType === 'video' && videoEl) { videoEl.play(); startVideoLoop(); }
+        }
+      }
+    });
+
+    rotLeftBtn.addEventListener('click', () => {
+      if (!hasMedia()) return;
+      rotation = (rotation + 270) % 360;
+      cropBox = null;
+      cropOpenBtn.classList.remove('active');
+      renderAscii();
+    });
+
+    rotRightBtn.addEventListener('click', () => {
+      if (!hasMedia()) return;
+      rotation = (rotation + 90) % 360;
+      cropBox = null;
+      cropOpenBtn.classList.remove('active');
+      renderAscii();
+    });
+
+    flipHBtn.addEventListener('click', () => {
+      if (!hasMedia()) return;
+      flipH = !flipH;
+      flipHBtn.classList.toggle('active', flipH);
+      renderAscii();
+    });
+
+    videoPlayBtn.addEventListener('click', () => {
+      if (mediaType === 'video' && videoEl) {
+        if (videoEl.paused) {
+          videoEl.play();
+          startVideoLoop();
+        } else {
+          videoEl.pause();
+          isPlaying = false;
+          videoPlayBtn.textContent = '▶ Пуск';
+          videoPlayBtn.classList.remove('active');
+        }
+      } else if (mediaType === 'gif' && gifFrames.length) {
+        if (isPlaying) {
+          isPlaying = false;
+          if (gifTimerId) clearTimeout(gifTimerId);
+          videoPlayBtn.textContent = '▶ Пуск';
+          videoPlayBtn.classList.remove('active');
+        } else {
+          startGifLoop();
+        }
+      }
+    });
+
+    let draftCrop = null;
+    let cropStart = null;
+
+    cropOpenBtn.addEventListener('click', () => {
+      if (!hasMedia()) return;
+      const fullPrep = prepareSourceCanvas(false);
+      cropPreviewImg.src = fullPrep.canvas.toDataURL();
+      cropRect.style.display = 'none';
+      draftCrop = null;
+      cropModal.classList.add('open');
+    });
+
+    cropWrap.addEventListener('pointerdown', (e) => {
+      const rect = cropWrap.getBoundingClientRect();
+      cropStart = {
+        x: Math.max(0, Math.min(rect.width, e.clientX - rect.left)),
+        y: Math.max(0, Math.min(rect.height, e.clientY - rect.top))
+      };
+      cropRect.style.display = 'block';
+      cropRect.style.left = cropStart.x + 'px';
+      cropRect.style.top = cropStart.y + 'px';
+      cropRect.style.width = '0px';
+      cropRect.style.height = '0px';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!cropStart) return;
+      const rect = cropWrap.getBoundingClientRect();
+      const curX = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+      const curY = Math.max(0, Math.min(rect.height, e.clientY - rect.top));
+
+      const left = Math.min(cropStart.x, curX);
+      const top = Math.min(cropStart.y, curY);
+      const width = Math.abs(curX - cropStart.x);
+      const height = Math.abs(curY - cropStart.y);
+
+      cropRect.style.left = left + 'px';
+      cropRect.style.top = top + 'px';
+      cropRect.style.width = width + 'px';
+      cropRect.style.height = height + 'px';
+
+      draftCrop = {
+        x: left / rect.width,
+        y: top / rect.height,
+        w: width / rect.width,
+        h: height / rect.height
+      };
+    });
+
+    window.addEventListener('pointerup', () => { cropStart = null; });
+
+    cropApplyBtn.addEventListener('click', () => {
+      if (draftCrop && draftCrop.w > 0.02 && draftCrop.h > 0.02) {
+        cropBox = draftCrop;
+        cropOpenBtn.classList.add('active');
+      }
+      cropModal.classList.remove('open');
+      renderAscii();
+    });
+
+    cropResetBtn.addEventListener('click', () => {
+      cropBox = null;
+      cropOpenBtn.classList.remove('active');
+      cropModal.classList.remove('open');
+      renderAscii();
+    });
+
+    cropCancelBtn.addEventListener('click', () => { cropModal.classList.remove('open'); });
+
+    document.querySelectorAll('.theme-chip').forEach(btn => {
+      btn.addEventListener('click', () => applyTerminalColors(btn.dataset.bg, btn.dataset.fg));
+    });
+
+    bgColorPicker.addEventListener('input', () => {
+      previewArea.style.backgroundColor = bgColorPicker.value;
+      if (hasMedia()) {
+        if (halfBlockCheck.checked) renderAscii();
+        else drawGridToCanvas(outputCanvas, outCtx, 0);
+      }
+    });
+
+    fgColorPicker.addEventListener('input', () => {
+      if (hasMedia()) {
+        if (halfBlockCheck.checked) renderAscii();
+        else drawGridToCanvas(outputCanvas, outCtx, 0);
+      }
+    });
+
+    autoFitBtn.addEventListener('click', () => setAutoFit(!isAutoFit));
+    window.addEventListener('resize', () => {
+      if (isAutoFit && hasMedia()) drawGridToCanvas(outputCanvas, outCtx, 0);
+    });
+
+    bindRangeAndNumber(widthRange, widthNum, 15, 300, 100, false, () => renderAscii());
+    bindRangeAndNumber(contrastRange, contrastNum, -100, 100, 0, false, () => {
+      updateTabLabels();
+      renderAscii();
+    });
+    bindRangeAndNumber(brightnessRange, brightnessNum, -100, 100, 0, false, () => {
+      updateTabLabels();
+      renderAscii();
+    });
+    bindRangeAndNumber(saturationRange, saturationNum, 0, 200, 100, false, () => {
+      updateTabLabels();
+      renderAscii();
+    });
+    bindRangeAndNumber(fontSizeRange, fontSizeNum, 1, 30, 8, true, () => {
+      if (isAutoFit) setAutoFit(false);
+      if (hasMedia()) drawGridToCanvas(outputCanvas, outCtx, 0);
+    });
+
+    compareBtn.addEventListener('click', () => setCompareMode(!isComparing));
+
+    function handleCompareMove(clientX) {
+      const rect = compareStage.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((clientX - rect.left) / rect.width) * 100;
+      updateCompareSplit(pct);
+    }
+
+    compareDivider.addEventListener('pointerdown', (e) => {
+      isDraggingDivider = true;
+      compareDivider.setPointerCapture(e.pointerId);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!isDraggingDivider) return;
+      handleCompareMove(e.clientX);
+    });
+
+    window.addEventListener('pointerup', () => { isDraggingDivider = false; });
+
+    compareStage.addEventListener('pointerdown', (e) => {
+      if (!isComparing) return;
+      isDraggingDivider = true;
+      handleCompareMove(e.clientX);
+    });
+
+    document.querySelectorAll('.preset-chip[data-width]').forEach(btn => {
+      btn.addEventListener('click', () => setWidth(btn.dataset.width));
+    });
+
+    resetBtn.addEventListener('click', () => {
+      widthRange.value = 100;
+      widthNum.value = 100;
+      contrastRange.value = 0;
+      contrastNum.value = 0;
+      brightnessRange.value = 0;
+      brightnessNum.value = 0;
+      saturationRange.value = 100;
+      saturationNum.value = 100;
+      effectChecks.forEach(ch => { ch.checked = false; });
+      modeChecks.forEach(ch => { ch.checked = false; });
+      updateTabLabels();
+      setAutoFit(true);
+      fontSizeRange.value = 8;
+      fontSizeNum.value = 8;
+      rampSelect.selectedIndex = 0;
+      customRamp.value = rampSelect.value;
+      rotation = 0;
+      flipH = false;
+      cropBox = null;
+      flipHBtn.classList.remove('active');
+      cropOpenBtn.classList.remove('active');
+      splitPercent = 50;
+      setCompareMode(false);
+      applyTerminalColors('#090a0f', '#f3f4f6');
+      renderAscii();
+    });
+
+    fileInput.addEventListener('change', (e) => loadMediaFile(e.target.files[0]));
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      loadMediaFile(e.dataTransfer.files[0]);
+    });
+
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/') || item.type.startsWith('video/')) {
+          loadMediaFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    rampSelect.addEventListener('change', () => {
+      customRamp.value = rampSelect.value;
+      renderAscii();
+    });
+    customRamp.addEventListener('input', () => renderAscii());
+
+    [...effectChecks, ...modeChecks].forEach(ch => {
+      ch.addEventListener('change', () => {
+        updateTabLabels();
+        renderAscii();
+      });
+    });
+
+    copyTextBtn.addEventListener('click', async () => {
+      if (!hasMedia() || !lastPlainText) return;
+      await navigator.clipboard.writeText(lastPlainText);
+      const old = copyTextBtn.textContent;
+      copyTextBtn.textContent = 'Скопировано!';
+      setTimeout(() => (copyTextBtn.textContent = old), 1500);
+    });
+
+    copyPngBtn.addEventListener('click', () => {
+      if (!hasMedia() || !asciiGrid.length) return;
+      const exportCanvas = createExportCanvas();
+      exportCanvas.toBlob(async (blob) => {
+        if (!blob) return;
+        try {
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          const old = copyPngBtn.textContent;
+          copyPngBtn.textContent = 'PNG в буфере!';
+          setTimeout(() => (copyPngBtn.textContent = old), 1500);
+        } catch (err) {
+          alert('Браузер заблокировал копирование картинки (работает по HTTPS или localhost). Используйте «Скачать .png».');
+        }
+      }, 'image/png');
+    });
+
+    downloadTxtBtn.addEventListener('click', () => {
+      if (!hasMedia() || !lastPlainText) return;
+      const blob = new Blob([lastPlainText], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ascii-art.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    downloadPngBtn.addEventListener('click', () => {
+      if (!hasMedia() || !asciiGrid.length) return;
+      const exportCanvas = createExportCanvas();
+      exportCanvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ascii-art.png';
+        a.click();
+        URL.revokeObjectURL(url);
+      }, 'image/png');
+    });
+  </script>
+</body>
+</html>
