@@ -908,12 +908,58 @@
     }
     .crop-actions { display: flex; gap: 10px; }
 
+    /* Мобильная адаптация: живой предпросмотр закреплён сверху, окно QR помещается полностью */
     @media (max-width: 760px) {
-      body { flex-direction: column; height: auto; overflow: auto; }
-      .sidebar { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
-      .preview-area { min-height: 60vh; }
-      .qr-grid { grid-template-columns: 1fr; }
-      .qr-modal-btns { grid-template-columns: 1fr; }
+      body {
+        flex-direction: column-reverse;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .preview-area {
+        flex: none;
+        height: 38dvh;
+        min-height: 170px;
+        padding: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .placeholder-msg {
+        padding: 14px 18px;
+        font-size: 11.5px;
+      }
+      .sidebar {
+        width: 100%;
+        flex: 1;
+        height: 62dvh;
+        min-height: 0;
+        border-right: none;
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      .sidebar-scroll { gap: 4px; }
+      .sidebar-bottom { padding-top: 4px; gap: 4px; }
+      .qr-modal { padding: 10px; }
+      .qr-card {
+        padding: 12px;
+        gap: 8px;
+        max-height: 94dvh;
+      }
+      .qr-card-top h2 { font-size: 13.5px; }
+      .qr-grid {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 8px;
+      }
+      .phone-mockup-col { display: none; }
+      .qr-white-frame { padding: 10px; }
+      #qrCanvas { width: 195px; height: 195px; }
+      .qr-modal-btns {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5px;
+      }
+      .qr-modal-btns button {
+        padding: 7px 4px;
+        font-size: 10.5px;
+      }
     }
   </style>
 </head>
@@ -1904,8 +1950,9 @@
     }
 
     function calcAutoFontSize(cols, rows) {
-      const availW = Math.max(100, previewArea.clientWidth - 48);
-      const availH = Math.max(100, previewArea.clientHeight - 48);
+      const pad = window.innerWidth <= 760 ? 20 : 48;
+      const availW = Math.max(80, previewArea.clientWidth - pad);
+      const availH = Math.max(80, previewArea.clientHeight - pad);
       return Math.max(1, Math.min(30, Math.floor(Math.min(availW / (cols * CHAR_RATIO), availH / rows) * 10) / 10));
     }
 
