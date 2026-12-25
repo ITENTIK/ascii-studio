@@ -44,7 +44,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    /* Мгновенное скрытие студии при открытии ссылки #v=... */
     html.viewer-mode body {
       display: block;
       width: 100vw;
@@ -71,9 +70,7 @@
       user-select: none;
       -webkit-user-select: none;
     }
-    html.viewer-mode #viewerContainer {
-      display: flex;
-    }
+    html.viewer-mode #viewerContainer { display: flex; }
 
     #viewerPre {
       margin: 0;
@@ -300,7 +297,6 @@
       align-items: center;
       gap: 7px;
     }
-
     .range-inline-row input[type="range"] { flex: 1; }
 
     .preset-chip {
@@ -387,12 +383,10 @@
       gap: 4px;
       white-space: nowrap;
     }
-
     .folder-tab:hover {
       color: #e5e7eb;
       background: rgba(255, 255, 255, 0.05);
     }
-
     .folder-tab.active {
       background: #1a1d27;
       border-color: rgba(255, 255, 255, 0.14);
@@ -403,7 +397,6 @@
       z-index: 2;
       box-shadow: 0 -2px 10px rgba(99, 102, 241, 0.15);
     }
-
     .folder-tab .tab-val {
       color: #a5b4fc;
       font-weight: 700;
@@ -522,7 +515,6 @@
       user-select: none;
       white-space: nowrap;
     }
-
     .checkbox-row input[type="checkbox"] {
       -webkit-appearance: none;
       appearance: none;
@@ -566,7 +558,6 @@
     .stats-bar.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.06); }
     .stats-bar.danger { color: var(--danger); border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.06); }
 
-    /* Компактный блок QR с выбором лимита */
     .qr-meter-box {
       background: var(--bg-input);
       border: 1px solid var(--border);
@@ -831,6 +822,8 @@
       align-items: center;
       justify-content: center;
       box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+      position: relative;
+      cursor: zoom-in;
     }
     #qrCanvas {
       display: block;
@@ -925,7 +918,6 @@
   </style>
 </head>
 <body>
-  <!-- Экран чистого полноэкранного просмотра для ссылки #v=... -->
   <div id="viewerContainer">
     <pre id="viewerPre"></pre>
     <button type="button" id="viewerSaveBtn" title="Сохранить как .txt">💾</button>
@@ -1013,14 +1005,12 @@
               <input type="number" id="contrastNum" min="-100" max="100" value="0" />
             </div>
           </div>
-
           <div class="folder-pane" data-group="color" data-pane="brightness">
             <div class="range-inline-row">
               <input type="range" id="brightnessRange" min="-100" max="100" value="0" />
               <input type="number" id="brightnessNum" min="-100" max="100" value="0" />
             </div>
           </div>
-
           <div class="folder-pane" data-group="color" data-pane="saturation">
             <div class="range-inline-row">
               <input type="range" id="saturationRange" min="0" max="200" value="100" />
@@ -1032,7 +1022,6 @@
           </div>
         </div>
       </div>
-
       <div class="card">
         <div class="control">
           <label class="control-header" for="rampSelect">Пресет символов</label>
@@ -1160,13 +1149,13 @@
 
       <div class="qr-meter-box">
         <div class="qr-meter-head">
-          <div class="qr-limit-controls" title="Выберите максимальный объём QR-кода (байт)">
+          <div class="qr-limit-controls" title="Ориентир объёма для автоподгонки QR (байт)">
             <span>QR:</span>
             <button type="button" class="qr-limit-chip" data-qrlimit="900">900</button>
             <button type="button" class="qr-limit-chip active" data-qrlimit="1300">1300</button>
             <button type="button" class="qr-limit-chip" data-qrlimit="1800">1800</button>
-            <button type="button" class="qr-limit-chip" data-qrlimit="2750">2750</button>
-            <input type="number" id="qrLimitNum" min="300" max="2900" step="50" value="1300" />
+            <button type="button" class="qr-limit-chip" data-qrlimit="2950">2950</button>
+            <input type="number" id="qrLimitNum" min="300" max="2950" step="50" value="1300" />
           </div>
           <span id="qrPercentText">0%</span>
         </div>
@@ -1185,7 +1174,7 @@
         <button type="button" class="secondary" id="downloadPngBtn">Скачать .png</button>
         <button type="button" class="primary full" id="downloadGifBtn" style="display:none;">Скачать .gif (анимация)</button>
         <button type="button" class="primary" id="shareQrBtn" disabled title="Сначала загрузите изображение">📱 Поделиться QR</button>
-        <button type="button" class="secondary" id="fitQrBtn" title="Автоматически подобрать ширину и параметры под выбранный лимит QR">⚡ Подогнать под QR</button>
+        <button type="button" class="secondary" id="fitQrBtn" title="Автоматически подобрать ширину и параметры под выбранный ориентир QR">⚡ Подогнать под QR</button>
       </div>
     </div>
   </aside>
@@ -2358,8 +2347,10 @@
     }
 
     // =========================================================================
-    // УПРАВЛЕНИЕ ЛИМИТОМ QR (ПО УМОЛЧАНИЮ 1300 Б), АВТОПОДГОНКА И МОДАЛКА QR
+    // УПРАВЛЕНИЕ ЛИМИТОМ QR, ПОЛНОЭКРАННЫЙ ПРОСМОТР QR И МОДАЛКА QR
     // =========================================================================
+    const QR_HARD_MAX_BYTES = 2950;
+
     const qrPercentText = document.getElementById('qrPercentText');
     const qrMeterFill = document.getElementById('qrMeterFill');
     const qrStatusNote = document.getElementById('qrStatusNote');
@@ -2380,11 +2371,35 @@
     const qrCopyBtn = document.getElementById('qrCopyBtn');
     const qrCopyUrlBtn = document.getElementById('qrCopyUrlBtn');
 
-    let qrCustomLimitBytes = Math.max(300, Math.min(2900, parseInt(localStorage.getItem('ascii_qr_limit') || '1300', 10) || 1300));
+    const qrWhiteFrame = qrModal.querySelector('.qr-white-frame');
+    const qrExpandBtn = document.createElement('button');
+    qrExpandBtn.type = 'button';
+    qrExpandBtn.textContent = '⛶';
+    qrExpandBtn.title = 'Развернуть QR-код на весь экран';
+    qrExpandBtn.style.cssText = 'position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:7px;border:1px solid rgba(0,0,0,0.18);background:rgba(255,255,255,0.92);color:#111;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.2);';
+    qrWhiteFrame.appendChild(qrExpandBtn);
+
+    const qrFullscreenOverlay = document.createElement('div');
+    qrFullscreenOverlay.style.cssText = 'display:none;position:fixed;inset:0;background:#ffffff;z-index:9999;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:zoom-out;';
+    qrFullscreenOverlay.innerHTML = `<canvas id="qrFullscreenCanvas" style="max-width:92vmin;max-height:86vmin;width:auto;height:auto;image-rendering:pixelated;"></canvas><div style="margin-top:12px;font-size:12px;font-weight:600;color:#4b5563;font-family:sans-serif;">Нажмите в любое место или Esc, чтобы закрыть</div>`;
+    document.body.appendChild(qrFullscreenOverlay);
+    const qrFullscreenCanvas = document.getElementById('qrFullscreenCanvas');
+
+    function openQrFullscreen() {
+      if (!lastGeneratedShareUrl) return;
+      QRGen.drawToCanvas(qrFullscreenCanvas, lastGeneratedShareUrl, 4, 1000);
+      qrFullscreenOverlay.style.display = 'flex';
+    }
+    qrExpandBtn.addEventListener('click', (e) => { e.stopPropagation(); openQrFullscreen(); });
+    qrWhiteFrame.addEventListener('click', openQrFullscreen);
+    qrFullscreenOverlay.addEventListener('click', () => { qrFullscreenOverlay.style.display = 'none'; });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && qrFullscreenOverlay.style.display === 'flex') qrFullscreenOverlay.style.display = 'none'; });
+
+    let qrCustomLimitBytes = Math.max(300, Math.min(QR_HARD_MAX_BYTES, parseInt(localStorage.getItem('ascii_qr_limit') || '1300', 10) || 1300));
     let qrCustomAnimFrames = null, qrCustomAnimFps = 6, qrMeterTimer = null, lastGeneratedShareUrl = '';
 
     function setQrLimitBytes(val) {
-      qrCustomLimitBytes = Math.max(300, Math.min(2900, parseInt(val, 10) || 1300));
+      qrCustomLimitBytes = Math.max(300, Math.min(QR_HARD_MAX_BYTES, parseInt(val, 10) || 1300));
       qrLimitNum.value = qrCustomLimitBytes;
       localStorage.setItem('ascii_qr_limit', String(qrCustomLimitBytes));
       qrLimitChips.forEach(btn => btn.classList.toggle('active', Number(btn.dataset.qrlimit) === qrCustomLimitBytes));
@@ -2396,7 +2411,7 @@
     qrLimitChips.forEach(btn => btn.addEventListener('click', () => setQrLimitBytes(btn.dataset.qrlimit)));
     qrLimitNum.addEventListener('input', () => {
       const v = parseInt(qrLimitNum.value, 10);
-      if (!Number.isNaN(v) && v >= 300 && v <= 2900) setQrLimitBytes(v);
+      if (!Number.isNaN(v) && v >= 300 && v <= QR_HARD_MAX_BYTES) setQrLimitBytes(v);
     });
     qrLimitNum.addEventListener('change', () => setQrLimitBytes(qrLimitNum.value));
 
@@ -2460,14 +2475,19 @@
         qrPercentText.textContent = `${pct}% (${bytesLen}/${limit} Б)`;
         qrMeterFill.style.width = Math.min(100, pct) + '%';
 
-        if (bytesLen <= limit) {
-          qrMeterFill.style.background = pct > 85 ? 'var(--warn)' : 'var(--ok)';
+        if (bytesLen <= QR_HARD_MAX_BYTES) {
           shareQrBtn.disabled = false;
-          shareQrBtn.title = `Готово: ${bytesLen} из ${limit} байт (${pct}%)`;
+          if (bytesLen <= limit) {
+            qrMeterFill.style.background = pct > 85 ? 'var(--warn)' : 'var(--ok)';
+            shareQrBtn.title = `Готово: ${bytesLen} байт (в пределах ориентира ${limit} Б)`;
+          } else {
+            qrMeterFill.style.background = 'var(--warn)';
+            shareQrBtn.title = `Вес ${bytesLen} Б (выше ориентира ${limit} Б, но влезает в 1 QR до ${QR_HARD_MAX_BYTES} Б)`;
+          }
         } else {
           qrMeterFill.style.background = 'var(--danger)';
           shareQrBtn.disabled = true;
-          shareQrBtn.title = `Превышен выбранный лимит на ${pct - 100}% (${bytesLen} / ${limit} Б). Нажмите «⚡ Подогнать под QR».`;
+          shareQrBtn.title = `Превышен физический максимум 1 QR-кода (${bytesLen} / ${QR_HARD_MAX_BYTES} Б). Нажмите «⚡ Подогнать под QR».`;
         }
       } catch (e) { shareQrBtn.disabled = true; }
     }
@@ -2504,7 +2524,7 @@
               if (testUrlLen <= targetBytes && collected.length > 1) {
                 qrCustomAnimFrames = collected; qrCustomAnimFps = 6; gifFrameIndex = savedIdx;
                 updateTabLabels(); renderAscii();
-                qrStatusNote.textContent = `GIF сжат до ${collected.length} кадр. (ширина ${tryW}) под лимит ${qrCustomLimitBytes} Б.`;
+                qrStatusNote.textContent = `GIF сжат до ${collected.length} кадр. (ширина ${tryW}) под ориентир ${qrCustomLimitBytes} Б.`;
                 qrStatusNote.classList.add('visible');
                 await updateQrMeterNow(); return;
               }
@@ -2515,7 +2535,7 @@
             isPlaying = false; if (gifTimerId) clearTimeout(gifTimerId); if (videoEl) videoEl.pause();
             videoPlayBtn.textContent = '▶ Пуск'; videoPlayBtn.classList.remove('active');
           }
-          qrStatusNote.textContent = `Анимация не влезла в лимит ${qrCustomLimitBytes} Б — взят кадр на паузе.`;
+          qrStatusNote.textContent = `Анимация не влезла в ориентир ${qrCustomLimitBytes} Б — взят кадр на паузе.`;
           qrStatusNote.classList.add('visible');
         }
 
@@ -2544,11 +2564,11 @@
             bytes = await measureCurrent();
           }
           if (!isAnimated) {
-            qrStatusNote.textContent = `Включён монохром и ширина ${w} под лимит ${qrCustomLimitBytes} Б.`;
+            qrStatusNote.textContent = `Включён монохром и ширина ${w} под ориентир ${qrCustomLimitBytes} Б.`;
             qrStatusNote.classList.add('visible');
           }
         } else if (!isAnimated) {
-          qrStatusNote.textContent = `Ширина подобрана до ${w} симв. под лимит ${qrCustomLimitBytes} Б.`;
+          qrStatusNote.textContent = `Ширина подобрана до ${w} симв. под ориентир ${qrCustomLimitBytes} Б.`;
           qrStatusNote.classList.add('visible');
         }
 
@@ -2565,7 +2585,7 @@
 
       const qrMeta = QRGen.drawToCanvas(qrCanvas, fullUrl, 4, 640);
       const bytesLen = new TextEncoder().encode(fullUrl).length;
-      qrByteStat.textContent = `QR v${qrMeta.version} • ${bytesLen} / ${qrCustomLimitBytes} Б`;
+      qrByteStat.textContent = `QR v${qrMeta.version} • ${bytesLen} / ${QR_HARD_MAX_BYTES} Б макс.`;
 
       qrPhoneFrame.style.background = bgColorPicker.value;
       qrMiniPre.style.color = fgColorPicker.value;
